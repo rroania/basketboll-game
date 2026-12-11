@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>BasketBoll</title>
+<link rel="icon" type="image/png" href="assets/ikon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  @font-face { font-family: 'Oyun'; src: url(assets/fonts/luckiest-guy-latin-ext-400-normal.woff2) format('woff2');
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: 'Oyun'; src: url(assets/fonts/luckiest-guy-latin-400-normal.woff2) format('woff2');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+  :root { --u: 7.2px; --ink: #1b120d; --cream: #fff1d6; --orange: #ff7a1f; --yellow: #ffcc33; --red: #e8392f; --blue: #2d8cf0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #0d0a08; overflow: hidden; user-select: none; color: var(--ink);
+    font-family: 'Oyun', 'Arial Black', sans-serif; text-transform: uppercase; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #stage { position: relative; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; padding: calc(var(--u) * 2) 0;
+    background: linear-gradient(180deg, rgba(20,10,4,.25), rgba(20,10,4,.55)); }
+  .screen.on { display: flex; }
+  .screen.dim { background: rgba(20,10,4,.6); }
+
+  /* logo */
+  .logo { display: flex; align-items: center; font-size: calc(var(--u) * 15); line-height: 1; letter-spacing: calc(var(--u) * .2);
+    color: var(--orange); -webkit-text-stroke: calc(var(--u) * 1.5) var(--ink); paint-order: stroke fill;
+    text-shadow: 0 calc(var(--u) * 1.4) 0 var(--ink); transform: rotate(-3deg); margin-bottom: calc(var(--u) * 6); }
+  .logo .o { width: calc(var(--u) * 12.2); height: calc(var(--u) * 12.2); margin: 0 calc(var(--u) * .3); 
+    background: url(assets/ikon.png) center/100% no-repeat;
+    animation: spin 6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  h2 { font-size: calc(var(--u) * 7.5); font-weight: 400; color: var(--yellow); letter-spacing: calc(var(--u) * .2);
+    -webkit-text-stroke: calc(var(--u) * 1) var(--ink); paint-order: stroke fill; text-shadow: 0 calc(var(--u) * .9) 0 var(--ink);
+    margin-bottom: calc(var(--u) * 4); transform: rotate(-2deg); }
+
+  /* butonlar: çıkartma görünümü */
+  .btn { width: calc(var(--u) * 46); padding: calc(var(--u) * 1.6) 0 calc(var(--u) * 1.3); margin: calc(var(--u) * 1.1) 0;
+    font-size: calc(var(--u) * 4); text-align: center; cursor: pointer; letter-spacing: calc(var(--u) * .15);
+    background: var(--cream); color: var(--ink); border: calc(var(--u) * .65) solid var(--ink); border-radius: calc(var(--u) * 1.8);
+    box-shadow: 0 calc(var(--u) * .9) 0 var(--ink); transition: transform .07s; }
+  .btn.sel { background: var(--orange); color: #fff; -webkit-text-stroke: calc(var(--u) * .5) var(--ink); paint-order: stroke fill;
+    transform: rotate(-2deg) scale(1.06); }
+  .btn:active { transform: translateY(calc(var(--u) * .6)); box-shadow: 0 calc(var(--u) * .3) 0 var(--ink); }
+
+  .opt { width: calc(var(--u) * 74); display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    padding: calc(var(--u) * 1.1) calc(var(--u) * 1.2) calc(var(--u) * 1.1) calc(var(--u) * 2.6); margin: calc(var(--u) * 1) 0;
+    font-size: calc(var(--u) * 3.5); background: var(--cream); border: calc(var(--u) * .65) solid var(--ink);
+    border-radius: calc(var(--u) * 1.8); box-shadow: 0 calc(var(--u) * .9) 0 var(--ink); }
+  .opt.sel { background: var(--yellow); }
+  .opt .val { display: flex; align-items: center; gap: calc(var(--u) * 1); }
+  .opt .val b { font-weight: 400; min-width: calc(var(--u) * 30); text-align: center; color: #fff; background: var(--ink);
+    border-radius: calc(var(--u) * 1.2); padding: calc(var(--u) * .9) calc(var(--u) * 1.5) calc(var(--u) * .6); }
+  .opt .arr { width: calc(var(--u) * 5); height: calc(var(--u) * 5); display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--u) * 2.4); color: var(--ink); }
+  .opt.dis { opacity: .4; pointer-events: none; }
+  .gap { height: calc(var(--u) * 2.5); }
+
+  /* kontroller */
+  .keys { display: flex; gap: calc(var(--u) * 3); margin-bottom: calc(var(--u) * 3.5); }
+  .card { width: calc(var(--u) * 46); background: var(--cream); border: calc(var(--u) * .65) solid var(--ink); border-radius: calc(var(--u) * 2);
+    box-shadow: 0 calc(var(--u) * .9) 0 var(--ink); overflow: hidden; }
+  .card .hd { color: #fff; font-size: calc(var(--u) * 3.6); padding: calc(var(--u) * 1.2) 0 calc(var(--u) * .8); text-align: center;
+    border-bottom: calc(var(--u) * .65) solid var(--ink); -webkit-text-stroke: calc(var(--u) * .45) var(--ink); paint-order: stroke fill; }
+  .card.r .hd { background: var(--red); } .card.b .hd { background: var(--blue); }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--u) * 1.3) calc(var(--u) * 2.2);
+    font-size: calc(var(--u) * 2.9); border-bottom: calc(var(--u) * .3) dashed rgba(27,18,13,.25); }
+  .row:last-child { border-bottom: 0; }
+  kbd { display: inline-block; min-width: calc(var(--u) * 5); padding: calc(var(--u) * .7) calc(var(--u) * 1.1) calc(var(--u) * .4);
+    margin-left: calc(var(--u) * .5); border-radius: calc(var(--u) * .9); background: #fff; border: calc(var(--u) * .4) solid var(--ink);
+    box-shadow: 0 calc(var(--u) * .45) 0 var(--ink); font-family: inherit; font-size: calc(var(--u) * 2.4); text-align: center; }
+  .ctl { align-items: flex-start; }
+  .ctl .col { display: flex; flex-direction: column; align-items: center; width: calc(var(--u) * 66); }
+  .ctl .opt { width: 100%; box-sizing: border-box; }
+  .ctl .card { width: calc(var(--u) * 78); }
+  .sub { font-size: calc(var(--u) * 3.2); color: #fff; -webkit-text-stroke: calc(var(--u) * .45) var(--ink); paint-order: stroke fill; margin-bottom: calc(var(--u) * .4); }
+  .kb { width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    padding: calc(var(--u) * 1.1) calc(var(--u) * 1.6) calc(var(--u) * 1.1) calc(var(--u) * 2.6); margin: calc(var(--u) * 1) 0;
+    font-size: calc(var(--u) * 3.5); background: var(--cream); border: calc(var(--u) * .65) solid var(--ink);
+    border-radius: calc(var(--u) * 1.8); box-shadow: 0 calc(var(--u) * .9) 0 var(--ink); }
+  .kb.sel { background: var(--yellow); }
+  .kb kbd { font-size: calc(var(--u) * 2.8); min-width: calc(var(--u) * 9); }
+  .kb em { font-style: normal; color: #fff; background: var(--red); border: calc(var(--u) * .4) solid var(--ink); border-radius: calc(var(--u) * .9);
+    padding: calc(var(--u) * .7) calc(var(--u) * 1.4) calc(var(--u) * .4); font-size: calc(var(--u) * 2.6); animation: blink .8s infinite; }
+  @keyframes blink { 50% { opacity: .55; } }
+  .tip { font-size: calc(var(--u) * 2.3); color: #fff; opacity: .85; text-align: center; margin: calc(var(--u) * .6) 0 calc(var(--u) * 1.4); }
+  .row i { font-style: normal; }
+  .row small { font-size: calc(var(--u) * 2.2); opacity: .55; margin-left: calc(var(--u) * .6); }
+
+  .result { font-size: calc(var(--u) * 11); line-height: 1; -webkit-text-stroke: calc(var(--u) * 1.3) var(--ink); paint-order: stroke fill;
+    text-shadow: 0 calc(var(--u) * 1.2) 0 var(--ink); transform: rotate(-3deg); margin-bottom: calc(var(--u) * 3); }
+  .final { display: flex; align-items: center; gap: calc(var(--u) * 2); margin-bottom: calc(var(--u) * 4.5); }
+  .final span { font-size: calc(var(--u) * 8); color: #fff; min-width: calc(var(--u) * 15); text-align: center; padding: calc(var(--u) * 1) 0 calc(var(--u) * .4);
+    border: calc(var(--u) * .65) solid var(--ink); border-radius: calc(var(--u) * 1.8); box-shadow: 0 calc(var(--u) * .9) 0 var(--ink);
+    -webkit-text-stroke: calc(var(--u) * .7) var(--ink); paint-order: stroke fill; }
+  .final .s1 { background: var(--red); } .final .s2 { background: var(--blue); }
+  .final i { font-style: normal; font-size: calc(var(--u) * 6); color: var(--cream); -webkit-text-stroke: calc(var(--u) * .8) var(--ink); paint-order: stroke fill; }
+
+  /* online / oda */
+  .codebox { display: flex; align-items: center; gap: calc(var(--u) * 2); margin-bottom: calc(var(--u) * 2.5); }
+  .code { font-size: calc(var(--u) * 7.5); letter-spacing: calc(var(--u) * 1.2); color: #fff; background: var(--ink);
+    padding: calc(var(--u) * 1.4) calc(var(--u) * 3) calc(var(--u) * .6); border-radius: calc(var(--u) * 1.8);
+    border: calc(var(--u) * .65) solid var(--ink); box-shadow: 0 calc(var(--u) * .9) 0 #000; }
+  .btn.small { width: auto; padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4) calc(var(--u) * .9); font-size: calc(var(--u) * 2.8); margin: 0; }
+  .btn.off { opacity: .45; pointer-events: none; }
+  .plist { width: calc(var(--u) * 74); margin-bottom: calc(var(--u) * 1); }
+  .prow { display: flex; justify-content: space-between; align-items: center; margin: calc(var(--u) * 1) 0;
+    padding: calc(var(--u) * 1.3) calc(var(--u) * 2.4) calc(var(--u) * 1); font-size: calc(var(--u) * 3.4); color: #fff;
+    border: calc(var(--u) * .65) solid var(--ink); border-radius: calc(var(--u) * 1.8); box-shadow: 0 calc(var(--u) * .9) 0 var(--ink);
+    -webkit-text-stroke: calc(var(--u) * .45) var(--ink); paint-order: stroke fill; }
+  .prow.r { background: var(--red); } .prow.b { background: var(--blue); }
+  .badge { font-size: calc(var(--u) * 2.6); padding: calc(var(--u) * .7) calc(var(--u) * 1.4) calc(var(--u) * .4); border-radius: calc(var(--u) * 1);
+    background: var(--ink); color: #aaa; -webkit-text-stroke: 0; }
+  .badge.on { background: #5fd13a; color: var(--ink); }
+  .inp { width: calc(var(--u) * 46); font-family: inherit; font-size: calc(var(--u) * 7); text-align: center; letter-spacing: calc(var(--u) * 1);
+    text-transform: uppercase; color: var(--ink); background: var(--cream); padding: calc(var(--u) * 1.4) 0 calc(var(--u) * .6);
+    border: calc(var(--u) * .65) solid var(--ink); border-radius: calc(var(--u) * 1.8); box-shadow: 0 calc(var(--u) * .9) 0 var(--ink);
+    outline: none; margin-bottom: calc(var(--u) * 2); }
+  .status { min-height: calc(var(--u) * 3.4); font-size: calc(var(--u) * 2.6); color: var(--cream); margin: calc(var(--u) * .5) 0 calc(var(--u) * 1);
+    -webkit-text-stroke: calc(var(--u) * .4) var(--ink); paint-order: stroke fill; }
+  /* karakter seçimi */
+  .carousel { display: flex; align-items: center; gap: calc(var(--u) * 1.5); margin: calc(var(--u) * -1.5) 0 calc(var(--u) * 2); }
+  #charCanvas { width: calc(var(--u) * 122); height: calc(var(--u) * 52); border-radius: calc(var(--u) * 3);
+    background: radial-gradient(ellipse at 50% 85%, rgba(255,204,51,.22) 0%, rgba(27,18,13,.55) 55%, rgba(27,18,13,.75) 100%);
+    border: calc(var(--u) * .65) solid var(--ink); box-shadow: 0 calc(var(--u) * .9) 0 var(--ink); }
+  .carr { width: calc(var(--u) * 8); height: calc(var(--u) * 8); border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--u) * 3.2); cursor: pointer; background: var(--cream); color: var(--ink); border: calc(var(--u) * .65) solid var(--ink);
+    box-shadow: 0 calc(var(--u) * .8) 0 var(--ink); user-select: none; }
+  .carr:active { transform: translateY(calc(var(--u) * .5)); box-shadow: 0 calc(var(--u) * .3) 0 var(--ink); }
+  .carr.off { opacity: .3; pointer-events: none; }
+  #toast { position: absolute; left: 50%; bottom: calc(var(--u) * 4); transform: translateX(-50%); padding: calc(var(--u) * 1.4) calc(var(--u) * 2.6) calc(var(--u) * 1);
+    background: var(--cream); border: calc(var(--u) * .5) solid var(--ink); border-radius: calc(var(--u) * 1.4); box-shadow: 0 calc(var(--u) * .7) 0 var(--ink);
+    font-size: calc(var(--u) * 2.6); display: none; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="c" width="1920" height="1080"></canvas>
+
+  <div class="screen" id="scr-main">
+    <div class="logo">BASKETB<span class="o"></span>LL</div>
+    <div class="btn" data-act="play">OYNA</div>
+    <div class="btn" data-act="howto">KONTROLLER</div>
+    <div class="btn" data-act="settings">AYARLAR</div>
+    <div class="btn" data-act="quit">ÇIKIŞ</div>
+  </div>
+
+  <div class="screen dim" id="scr-mode">
+    <h2>OYNA</h2>
+    <div class="btn" data-act="bot">BOTA KARŞI</div>
+    <div class="btn" data-act="online">ONLINE</div>
+    <div class="btn" data-act="back">GERİ</div>
+  </div>
+
+  <div class="screen dim" id="scr-online">
+    <h2>ONLINE</h2>
+    <div class="btn" data-act="create">ODA KUR</div>
+    <div class="btn" data-act="join">ODAYA KATIL</div>
+    <div class="btn" data-act="back">GERİ</div>
+    <div class="status" id="onlineStatus"></div>
+  </div>
+
+  <div class="screen dim" id="scr-join">
+    <h2>ODAYA KATIL</h2>
+    <input class="inp" id="joinCode" maxlength="6" placeholder="KOD" autocomplete="off" spellcheck="false">
+    <div class="btn" data-act="joingo">KATIL</div>
+    <div class="btn" data-act="back">GERİ</div>
+    <div class="status" id="joinStatus"></div>
+  </div>
+
+  <div class="screen dim" id="scr-room">
+    <h2>ODA</h2>
+    <div class="codebox"><span class="code" id="roomCode">------</span><div class="btn small" data-act="copy">KOPYALA</div></div>
+    <div class="plist">
+      <div class="prow r"><span id="pn0">-</span><span class="badge" id="pr0">HAZIR DEĞİL</span></div>
+      <div class="prow b"><span id="pn1">-</span><span class="badge" id="pr1">HAZIR DEĞİL</span></div>
+    </div>
+    <div class="opt" data-opt="otime"><span>Süre</span><span class="val"><span class="arr">◀</span><b></b><span class="arr">▶</span></span></div>
+    <div class="gap"></div>
+    <div class="btn" data-act="charpick">KARAKTER</div>
+    <div class="btn" data-act="ready" id="readyBtn">HAZIR</div>
+    <div class="btn" data-act="netstart" id="startBtn">BAŞLAT</div>
+    <div class="btn" data-act="leave">ODADAN ÇIK</div>
+    <div class="status" id="roomStatus"></div>
+  </div>
+
+  <div class="screen dim" id="scr-opause">
+    <h2>MENÜ</h2>
+    <div class="btn" data-act="oresume">DEVAM</div>
+    <div class="btn" data-act="leave">ODADAN ÇIK</div>
+  </div>
+
+  <div class="screen dim" id="scr-chars">
+    <h2>KARAKTER SEÇ</h2>
+    <div class="carousel">
+      <div class="carr" id="charPrev" data-act="charprev">◀</div>
+      <canvas id="charCanvas" width="1500" height="640"></canvas>
+      <div class="carr" id="charNext" data-act="charnext">▶</div>
+    </div>
+    <div class="btn" data-act="charok" id="charOk">SEÇ</div>
+    <div class="btn" data-act="charback">GERİ</div>
+  </div>
+
+  <div class="screen dim" id="scr-setup">
+    <h2>MAÇ</h2>
+    <div class="opt" data-opt="diff"><span>Bot</span><span class="val"><span class="arr">◀</span><b></b><span class="arr">▶</span></span></div>
+    <div class="opt" data-opt="time"><span>Süre</span><span class="val"><span class="arr">◀</span><b></b><span class="arr">▶</span></span></div>
+    <div class="gap"></div>
+    <div class="btn" data-act="start">BAŞLA</div>
+    <div class="btn" data-act="back">GERİ</div>
+  </div>
+
+  <div class="screen dim" id="scr-settings">
+    <h2>AYARLAR</h2>
+    <div class="opt" data-opt="screen"><span>Ekran</span><span class="val"><span class="arr">◀</span><b></b><span class="arr">▶</span></span></div>
+    <div class="opt" data-opt="winsize"><span>Pencere</span><span class="val"><span class="arr">◀</span><b></b><span class="arr">▶</span></span></div>
+    <div class="opt" data-opt="vol"><span>Ses Düzeyi</span><span class="val"><span class="arr">◀</span><b></b><span class="arr">▶</span></span></div>
+    <div class="opt" data-opt="uiscale"><span>Arayüz Boyutu</span><span class="val"><span class="arr">◀</span><b></b><span class="arr">▶</span></span></div>
+    <div class="gap"></div>
+    <div class="btn" data-act="back">GERİ</div>
+  </div>
+
+  <div class="screen dim" id="scr-howto">
+    <h2>KONTROLLER</h2>
+    <div class="keys ctl">
+      <div class="col">
+        <div class="sub">TUŞ ATAMA</div>
+        <div class="opt" data-opt="move"><span>Hareket</span><span class="val"><span class="arr">◀</span><b></b><span class="arr">▶</span></span></div>
+        <div class="kb" data-act="bind_shoot"><span>Şut / Top çal</span><span class="kv"></span></div>
+        <div class="kb" data-act="bind_jump"><span>Zıpla / Blok</span><span class="kv"></span></div>
+        <div class="kb" data-act="bind_sprint"><span>Hızlı koş</span><span class="kv"></span></div>
+        <div class="kb" data-act="bind_defend"><span>Savunma</span><span class="kv"></span></div>
+        <div class="tip">Değiştirmek için seç, sonra istediğin tuşa bas · ESC iptal</div>
+        <div class="btn small" data-act="binddefault">VARSAYILAN</div>
+      </div>
+      <div class="card r">
+        <div class="hd">NASIL OYNANIR</div>
+        <div class="row">Hareket<span data-key="move"></span></div>
+        <div class="row">Hızlı koş<span><small>basılı tut</small><i data-key="sprint"></i></span></div>
+        <div class="row">Şut<span><small>topluyken basılı tut, bırak</small><i data-key="shoot"></i></span></div>
+        <div class="row">Top çal<span><small>topsuzken bas-çek</small><i data-key="shoot"></i></span></div>
+        <div class="row">Zıpla / Blok<span><small>topsuzken</small><i data-key="jump"></i></span></div>
+        <div class="row">Topla zıpla<span><small>şut atmadan inersen adım hatası</small><i data-key="jump"></i></span></div>
+        <div class="row">Havada şut<span><small>topla zıpla, havada</small><i data-key="shoot"></i></span></div>
+        <div class="row">Smaç<span><small>potanın dibinde zıpla, havada</small><i data-key="shoot"></i></span></div>
+        <div class="row">Savunma<span><small>basılı tut, rakibin önünü kes</small><i data-key="defend"></i></span></div>
+        <div class="row">Mola<span><kbd>ESC</kbd></span></div>
+      </div>
+    </div>
+    <div class="btn" data-act="back">GERİ</div>
+  </div>
+
+  <div class="screen dim" id="scr-pause">
+    <h2>MOLA</h2>
+    <div class="btn" data-act="resume">DEVAM</div>
+    <div class="btn" data-act="restart">YENİDEN</div>
+    <div class="btn" data-act="menu">ANA MENÜ</div>
+  </div>
+
+  <div class="screen dim" id="scr-end">
+    <div class="result" id="endTitle"></div>
+    <div class="final"><span class="s1" id="endS1">0</span><i>-</i><span class="s2" id="endS2">0</span></div>
+    <div class="btn" data-act="restart" id="endRe">RÖVANŞ</div>
+    <div class="btn" data-act="menu" id="endMenu">ANA MENÜ</div>
+  </div>
+
+  <div id="toast"></div>
+</div></div>
+<script src="peerjs.min.js"></script>
+<script src="assets.js"></script>
+<script src="karakterler.js"></script>
+<script src="sounds.js"></script>
+<script src="game.js"></script>
+<script src="net.js"></script>
+</body>
+</html>
